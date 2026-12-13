@@ -1,0 +1,445 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IVF Equation</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: #f1f5f9;
+    padding: 30px;
+    max-width: 900px;
+    margin: auto;
+  }
+
+  h1 { color: #60a5fa; }
+
+  .controls, .results, .chart-container {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 12px;
+    margin: 20px 0;
+  }
+
+  label {
+    display: block;
+    margin-top: 12px;
+  }
+
+  input {
+    padding: 9px;
+    margin-top: 5px;
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 6px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: white;
+  }
+
+  .metric {
+    font-size: 30px;
+    color: #34d399;
+    font-weight: bold;
+  }
+
+  .compound-metric {
+    font-size: 30px;
+    color: #fbbf24;
+    font-weight: bold;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+
+  th, td {
+    padding: 10px;
+    text-align: center;
+    border-bottom: 1px solid #475569;
+  }
+
+  th { color: #60a5fa; }
+
+  button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 15px;
+  }
+
+  button:hover {
+    background: #1d4ed8;
+  }
+
+  .description {
+    color: #94a3b8;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .chart-container canvas {
+    max-height: 350px;
+  }
+
+.equation-container {
+  background: #1e293b;
+  border: 1px solid #334155;
+  padding: 24px;
+  border-radius: 12px;
+  margin: 20px 0;
+  text-align: center;
+}
+
+.equation-title {
+  color: #60a5fa;
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.equation {
+  color: #f1f5f9;
+  font-size: 30px;
+  font-weight: 500;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.fraction {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 24px;
+}
+
+.fraction-line {
+  width: 100%;
+  border-top: 2px solid #60a5fa;
+  margin: 5px 0;
+}
+
+.equation-description {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-top: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>IVF/Adaptation Equation</h1>
+
+<p>
+Describes how IVF must decrease in increasingly advanced weight training programs.
+Each iteration is an additional deduction from the original value of
+100%, which describes an untrained lifter's IVF.
+</p>
+
+<div class="equation-container">
+  
+
+  <div class="equation">
+    D<sub>n</sub> =
+    <span class="fraction">
+      <span>e / 2</span>
+      <span class="fraction-line"></span>
+      <span>n + π</span>
+    </span>
+  </div>
+
+  <div class="equation-description">
+    Individual adaptation deduction per iteration
+  </div>
+</div>
+
+<div class="controls">
+  <h2>Model Parameters</h2>
+
+  <label>Number of iterations</label>
+  <input id="iterations" type="number" value="30" min="1" max="1000">
+
+  <label>Numerator constant (e)</label>
+  <input id="numerator" type="number" value="2.718281828" step="0.01">
+
+  <label>Divisor multiplier</label>
+  <input id="multiplier" type="number" value="2" step="0.1">
+
+  <label>Horizontal offset (π)</label>
+  <input id="offset" type="number" value="3.141592654" step="0.01">
+
+  <button onclick="calculate()">Calculate</button>
+</div>
+
+
+
+<!-- CHART 1: INDIVIDUAL DEDUCTIONS -->
+
+<div class="chart-container">
+  <h2>1. Individual Reduction in IVF</h2>
+
+  <p class="description">
+    Shows the individual percentage deduction at each iteration,
+    calculated relative to the original 100% value.
+  </p>
+
+  <canvas id="chart"></canvas>
+</div>
+
+<!-- CHART 2: COMPOUNDED REDUCTIONS -->
+
+
+
+<div class="chart-container">
+  <h2>2. Compounded Reduction in IVF</h2>
+
+  <p class="description">
+    Starts at 100%. Each successive iteration compounds against
+    the remaining value, producing a cumulative reduction curve.
+  </p>
+
+  <canvas id="compoundChart"></canvas>
+</div>
+
+<!-- ITERATION DATA -->
+
+<div class="results">
+  <h2>Iteration Data</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Iteration</th>
+        <th>Raw Value</th>
+        <th>Deduction</th>
+        <th>Compounded IVF</th>
+      </tr>
+    </thead>
+
+    <tbody id="dataTable"></tbody>
+  </table>
+</div>
+
+<script>
+
+let chart;
+let compoundChart;
+
+function calculate() {
+
+  const count = Number(document.getElementById("iterations").value);
+  const e = Number(document.getElementById("numerator").value);
+  const multiplier = Number(document.getElementById("multiplier").value);
+  const pi = Number(document.getElementById("offset").value);
+
+  if (
+    !Number.isInteger(count) || count < 1 || count > 1000 ||
+    !Number.isFinite(e) || e < 0 ||
+    !Number.isFinite(multiplier) || multiplier <= 0 ||
+    !Number.isFinite(pi) || pi < 0
+  ) {
+    alert("Please enter valid positive parameters.");
+    return;
+  }
+
+  // Prevent an individual deduction from exceeding 100%.
+  if ((e / multiplier) / (1 + pi) > 1) {
+    alert("The first iteration's deduction cannot exceed 100%. Please adjust the parameters.");
+    return;
+  }
+
+  const labels = [];
+  const values = [];
+  const percentages = [];
+  const compoundValues = [];
+
+  const tbody = document.getElementById("dataTable");
+
+  tbody.innerHTML = "";
+
+  // Compounding begins with the original 100% value.
+  let remaining = 1;
+
+  // Include iteration zero in the compounded chart.
+  const compoundLabels = [0];
+  const compoundData = [100];
+
+  for (let n = 1; n <= count; n++) {
+
+    // Original IVF equation.
+    const value = (e / multiplier) / (n + pi);
+    const percentage = value * 100;
+
+    // Compound the deduction against the remaining value.
+    remaining *= (1 - value);
+
+    const compoundedPercentage = remaining * 100;
+
+    labels.push(n);
+    values.push(value);
+    percentages.push(percentage);
+
+    compoundValues.push(compoundedPercentage);
+
+    compoundLabels.push(n);
+    compoundData.push(compoundedPercentage);
+
+    tbody.innerHTML += `
+      <tr>
+        <td>${n}</td>
+        <td>${value.toFixed(6)}</td>
+        <td>${percentage.toFixed(2)}%</td>
+        <td>${compoundedPercentage.toFixed(4)}%</td>
+      </tr>
+    `;
+  }
+
+
+
+
+
+
+  // DESTROY OLD CHARTS BEFORE REBUILDING.
+
+  if (chart) chart.destroy();
+  if (compoundChart) compoundChart.destroy();
+
+  // CHART 1: INDIVIDUAL DEDUCTIONS
+
+  chart = new Chart(document.getElementById("chart"), {
+    type: "line",
+
+    data: {
+      labels: labels,
+
+      datasets: [{
+        label: "Individual deduction Dₙ (%)",
+        data: percentages,
+        borderColor: "#34d399",
+        backgroundColor: "rgba(52,211,153,0.12)",
+        fill: true,
+        tension: 0.3
+      }]
+    },
+
+    options: {
+      responsive: true,
+
+      plugins: {
+        legend: {
+          labels: { color: "white" }
+        }
+      },
+
+      scales: {
+        x: {
+          title: {
+            display: true,
+            text: "Iteration",
+            color: "white"
+          },
+          ticks: { color: "white" }
+        },
+
+        y: {
+          title: {
+            display: true,
+            text: "Individual Deduction (%)",
+            color: "white"
+          },
+          ticks: { color: "white" }
+        }
+      }
+    }
+  });
+
+  // CHART 2: COMPOUNDED REMAINING IVF
+
+  compoundChart = new Chart(
+    document.getElementById("compoundChart"),
+    {
+      type: "line",
+
+      data: {
+        labels: compoundLabels,
+
+        datasets: [{
+          label: "Remaining IVF (%)",
+          data: compoundData,
+          borderColor: "#fbbf24",
+          backgroundColor: "rgba(251,191,36,0.12)",
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3
+        }]
+      },
+
+      options: {
+        responsive: true,
+
+        plugins: {
+          legend: {
+            labels: { color: "white" }
+          },
+
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return "Remaining IVF: " +
+                  context.parsed.y.toFixed(4) + "%";
+              }
+            }
+          }
+        },
+
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: "Iteration",
+              color: "white"
+            },
+            ticks: { color: "white" }
+          },
+
+          y: {
+            min: 0,
+            max: 100,
+
+            title: {
+              display: true,
+              text: "Remaining Compounded IVF (%)",
+              color: "white"
+            },
+
+            ticks: {
+              color: "white"
+            }
+          }
+        }
+      }
+    }
+  );
+}
+
+// INITIAL CALCULATION
+
+calculate();
+
+</script>
+
+</body>
+</html>
